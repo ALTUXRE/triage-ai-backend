@@ -1,9 +1,21 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 import os
+from dotenv import load_dotenv # <-- Added this
 
-# Format: postgresql://[username]:[password]@localhost/[database_name]
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:postgres123@localhost/Triage_db3"
+# Load environment variables from the .env file (for local development)
+load_dotenv() 
+
+# Dynamically grab the Neon URL from Render's environment variables.
+# If it can't find one (like on your laptop), it defaults to your local database.
+SQLALCHEMY_DATABASE_URL = os.getenv(
+    "DATABASE_URL", 
+    "postgresql://postgres:postgres123@localhost/Triage_db3"
+)
+
+# Fix for SQLAlchemy 1.4+ which requires 'postgresql://' instead of 'postgres://'
+if SQLALCHEMY_DATABASE_URL and SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
