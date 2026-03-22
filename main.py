@@ -218,7 +218,7 @@ def get_patients(worker_id: int = Header(...), db: Session = Depends(get_db)): #
         symptoms_list = [s.strip() for s in assessment.symptoms_text.split(",") if s.strip()]
         
         # Format the full URL so the frontend can render the image
-        image_url = f"http://192.168.0.106:8000/{assessment.image_path}" if assessment.image_path else None
+        image_url = f"https://triage-ai-api.onrender.com/{assessment.image_path}" if assessment.image_path else None
 
         # --- NEW: Convert old 'Low' database entries to 'Stable' ---
         db_severity = assessment.urgency_level
