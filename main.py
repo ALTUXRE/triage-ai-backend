@@ -204,36 +204,31 @@ async def process_triage(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/patients")
-def get_patients(worker_id: int = Header(...), db: Session = Depends(get_db)): # <-- Require worker_id
+def get_patients(worker_id: int = Header(...), db: Session = Depends(get_db)):
     records = db.query(models.TriageAssessment, models.Patient).join(
         models.Patient, models.TriageAssessment.patient_id == models.Patient.id
     ).filter(
-        models.Patient.worker_id == worker_id # <-- FILTER BY LOGGED IN WORKER
+        models.Patient.worker_id == worker_id 
     ).order_by(models.TriageAssessment.created_at.desc()).all()
 
     results = []
     for assessment, patient in records:
         symptoms_list = [s.strip() for s in assessment.symptoms_text.split(",") if s.strip()]
-        
-        # Format the full URL so the frontend can render the image
         image_url = f"https://triage-ai-api.onrender.com/{assessment.image_path}" if assessment.image_path else None
+        
+        display_severity = "Stable" if assessment.urgency_level == "Low" else assessment.urgency_level
 
-        # --- NEW: Convert old 'Low' database entries to 'Stable' ---
-        db_severity = assessment.urgency_level
-        display_severity = "Stable" if db_severity == "Low" else db_severity
-
+        # Backend simply sends the raw data and raw UTC timestamp.
         results.append({
             "id": patient.id,
             "name": patient.name,
             "phone": patient.phone,
+            "age": patient.age, # <-- Sending the REAL age from the database!
             "gender": patient.gender,
-            "date": assessment.created_at.isoformat(),
-            "displayDate": assessment.created_at.strftime("%b %d"),
-            "time": assessment.created_at.strftime("%I:%M %p"),
+            "date": assessment.created_at.isoformat() if assessment.created_at else None,
             "disease": assessment.predicted_disease,
-            "severity": display_severity, # <-- Use the converted severity
+            "severity": display_severity, 
             "symptoms": symptoms_list,
             "actionPlan": assessment.action_plan,
             "imageUrl": image_url,
