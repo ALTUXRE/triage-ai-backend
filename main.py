@@ -13,7 +13,7 @@ from ai_engine import analyze_patient_data
 import requests
 
 # Create DB Tables
-Base.metadata.create_all(bind=engine)
+models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="TRIAGE-AI Backend")
 
